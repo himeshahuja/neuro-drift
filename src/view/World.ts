@@ -1,6 +1,7 @@
 import { type Point, type Track, buildTrack, pathLength, randomTrack, resample, toggleCone } from '../game/track'
 import { type Car, DT, Race, type RaceEvent, SIZES, drive, makeCar } from '../game/sim'
-import { type Particle, drawBrain, drawCars, drawChart, drawParticles, drawSkids, drawStroke, drawTrack } from './render'
+import { type Particle, drawBrain, drawCars, drawChart, drawParticles, drawSkids, drawStroke, drawTrack, paint } from './render'
+import { tokens as T } from '../design/tokens'
 
 type Dir = 'up' | 'down' | 'left' | 'right'
 
@@ -135,7 +136,7 @@ export class World {
     const throttle = keys.has('up') ? 1 : keys.has('down') ? -1 : -0.05
     const ev = drive(player, this.track, steer, throttle, this.playerClock)
     if (ev === 'crash') {
-      this.burst(player.x, player.y, '#ffffff', 26, 3)
+      this.burst(player.x, player.y, T.cardstock, 26, 3)
       this.respawnAt = this.playerClock + 0.9
     } else if (ev === 'lap') {
       this.playerBest = Math.min(this.playerBest, player.lastLap)
@@ -151,7 +152,7 @@ export class World {
     const crashCount = events.reduce((n, e) => n + (e.type === 'crash' ? 1 : 0), 0)
     const per = crashCount > 40 ? 2 : crashCount > 10 ? 5 : 12
     for (const ev of events) {
-      if (ev.type === 'crash') this.burst(ev.x, ev.y, `hsl(${ev.hue} 90% 62%)`, per, 1 + ev.speed / 140)
+      if (ev.type === 'crash') this.burst(ev.x, ev.y, paint(ev.hue, 70), per, 1 + ev.speed / 140)
       else if (ev.type === 'record') this.onFlash('lap')
       else if (ev.type === 'generation') {
         const s = this.skidCtx
@@ -190,7 +191,7 @@ export class World {
 
     const { dpr, scale, ox, oy } = view
     ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.fillStyle = '#0c120e'
+    ctx.fillStyle = T.cardstock
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height)
     ctx.drawImage(this.trackLayer, Math.round(ox * dpr), Math.round(oy * dpr))
     ctx.drawImage(this.skidLayer, Math.round(ox * dpr), Math.round(oy * dpr))

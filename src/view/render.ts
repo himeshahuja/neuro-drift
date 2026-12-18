@@ -5,11 +5,18 @@ import type { Genome } from '../game/nn'
 type Ctx = CanvasRenderingContext2D
 export interface Particle { x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
 
-const INFIELD = '#0c120e'
-const ASPHALT = '#2a2d31'
-const KERB_RED = '#e5432f'
-const KERB_WHITE = '#efe9dc'
-const AMBER = '#ffb000'
+import { tokens as T } from '../design/tokens'
+
+/** A `#RRGGBB` token with an alpha. */
+export const alpha = (hex: string, a: number) => {
+  const n = parseInt(hex.slice(1), 16)
+  return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`
+}
+/** Bloodline paint: the car's inherited hue, muted to sit on the forest track. */
+export const paint = (hue: number, light = 64) => `hsl(${hue} 42% ${light}%)`
+
+const GROUND = T.cardstock
+const ASPHALT = T.forest
 
 function centrePath(ctx: Ctx, track: Track) {
   ctx.beginPath()
@@ -19,22 +26,18 @@ function centrePath(ctx: Ctx, track: Track) {
 
 // Everything that only changes with the track: grass, kerbs, asphalt, start line, cones.
 export function drawTrack(ctx: Ctx, track: Track, seed = 1) {
-  ctx.fillStyle = INFIELD
+  // The ground is plain cardstock: the Paper grain gives it texture.
+  void seed
+  ctx.fillStyle = GROUND
   ctx.fillRect(0, 0, track.W, track.H)
-  let s = seed
-  const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647)
-  for (let i = 0; i < 2600; i++) {
-    ctx.fillStyle = rand() < 0.5 ? 'rgba(120,170,120,0.05)' : 'rgba(0,0,0,0.25)'
-    ctx.fillRect(rand() * track.W, rand() * track.H, 2, 2)
-  }
 
   ctx.lineJoin = ctx.lineCap = 'round'
   centrePath(ctx, track)
   ctx.lineWidth = track.width + 8
-  ctx.strokeStyle = KERB_WHITE
+  ctx.strokeStyle = T.cardstockDeep
   ctx.stroke()
   ctx.setLineDash([12, 12])
-  ctx.strokeStyle = KERB_RED
+  ctx.strokeStyle = T.ink
   ctx.lineCap = 'butt'
   ctx.stroke()
   ctx.setLineDash([])
@@ -44,7 +47,7 @@ export function drawTrack(ctx: Ctx, track: Track, seed = 1) {
   ctx.stroke()
   ctx.setLineDash([10, 16])
   ctx.lineWidth = 1.5
-  ctx.strokeStyle = 'rgba(255,255,255,0.1)'
+  ctx.strokeStyle = alpha(T.cardstock, 0.14)
   ctx.stroke()
   ctx.setLineDash([])
 
@@ -56,7 +59,7 @@ export function drawTrack(ctx: Ctx, track: Track, seed = 1) {
   const sq = track.width / 8
   for (let row = 0; row < 8; row++) {
     for (let col = 0; col < 2; col++) {
-      ctx.fillStyle = (row + col) % 2 ? '#111' : KERB_WHITE
+      ctx.fillStyle = (row + col) % 2 ? T.ink : T.cardstock
       ctx.fillRect(-sq + col * sq, -track.width / 2 + row * sq, sq, sq)
     }
   }
@@ -66,19 +69,19 @@ export function drawTrack(ctx: Ctx, track: Track, seed = 1) {
 }
 
 function drawCone(ctx: Ctx, x: number, y: number) {
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'
-  ctx.beginPath()
-  ctx.arc(x + 2, y + 3, CONE_R - 2, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#ff6a1a'
+  ctx.fillStyle = T.ink
   ctx.beginPath()
   ctx.arc(x, y, CONE_R - 2, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = KERB_WHITE
+  ctx.fillStyle = T.cardstockDeep
   ctx.beginPath()
-  ctx.arc(x, y, CONE_R - 6, 0, Math.PI * 2)
+  ctx.arc(x, y, CONE_R - 4, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = '#ff6a1a'
+  ctx.fillStyle = T.cardstock
+  ctx.beginPath()
+  ctx.arc(x, y, CONE_R - 7, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = T.ink
   ctx.beginPath()
   ctx.arc(x, y, 2.5, 0, Math.PI * 2)
   ctx.fill()
@@ -90,9 +93,9 @@ function carBody(ctx: Ctx, car: Car, fill: string) {
   ctx.rotate(car.angle)
   ctx.fillStyle = fill
   ctx.beginPath()
-  ctx.roundRect(-8, -4.5, 16, 9, 3)
+  ctx.roundRect(-8, -4.5, 16, 9, 2)
   ctx.fill()
-  ctx.fillStyle = 'rgba(0,0,0,0.5)'
+  ctx.fillStyle = alpha(T.forestDeep, 0.6)
   ctx.fillRect(0.5, -3.2, 3.5, 6.4)
   ctx.restore()
 }
@@ -101,7 +104,7 @@ export function drawSkids(ctx: Ctx, cars: Car[]) {
   for (const car of cars) {
     if (!car.alive || car.speed < 140 || Math.abs(car.steer) < 0.6) continue
     const c = Math.cos(car.angle), s = Math.sin(car.angle)
-    ctx.fillStyle = 'rgba(8,8,10,0.22)'
+    ctx.fillStyle = alpha(T.forestDeep, 0.35)
     for (const side of [-3.5, 3.5]) {
       ctx.fillRect(car.x - c * 7 - s * side - 1, car.y - s * 7 + c * side - 1, 2, 2)
     }
@@ -110,37 +113,40 @@ export function drawSkids(ctx: Ctx, cars: Car[]) {
 
 export function drawCars(ctx: Ctx, race: Race, leader: Car | null, player: Car | null) {
   for (const car of race.cars) {
-    if (!car.alive && !car.finished) carBody(ctx, car, 'rgba(90,90,90,0.35)')
+    if (!car.alive && !car.finished) carBody(ctx, car, alpha(T.forestMoss, 0.45))
   }
   for (const car of race.cars) {
-    if ((car.alive || car.finished) && car !== leader) carBody(ctx, car, `hsl(${car.hue} 85% 58%)`)
+    if ((car.alive || car.finished) && car !== leader) carBody(ctx, car, paint(car.hue))
   }
   if (leader) {
     ctx.lineWidth = 1
     for (let i = 0; i < RAYS.length; i++) {
       const a = leader.angle + RAYS[i], d = leader.sensors[i] * RAY_LEN
       const hx = leader.x + Math.cos(a) * d, hy = leader.y + Math.sin(a) * d
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)'
+      ctx.strokeStyle = alpha(T.cardstock, 0.35)
       ctx.beginPath()
       ctx.moveTo(leader.x, leader.y)
       ctx.lineTo(hx, hy)
       ctx.stroke()
-      ctx.fillStyle = leader.sensors[i] < 0.25 ? KERB_RED : 'rgba(255,255,255,0.8)'
+      ctx.fillStyle = leader.sensors[i] < 0.25 ? T.spark : alpha(T.cardstock, 0.8)
       ctx.fillRect(hx - 2, hy - 2, 4, 4)
     }
-    ctx.strokeStyle = AMBER
-    ctx.lineWidth = 1.5
+    // The leader is the one spark on the track.
+    ctx.strokeStyle = T.spark
+    ctx.lineWidth = 2
     ctx.beginPath()
     ctx.arc(leader.x, leader.y, 15, 0, Math.PI * 2)
     ctx.stroke()
-    carBody(ctx, leader, `hsl(${leader.hue} 90% 62%)`)
+    carBody(ctx, leader, paint(leader.hue, 70))
   }
   if (player) {
-    carBody(ctx, player, player.alive ? '#ffffff' : 'rgba(255,255,255,0.3)')
-    ctx.fillStyle = '#ffffff'
-    ctx.font = '600 11px "Chakra Petch", sans-serif'
+    carBody(ctx, player, player.alive ? T.cardstock : alpha(T.cardstock, 0.3))
+    ctx.fillStyle = T.cardstock
+    ctx.font = '500 11px Jost, sans-serif'
     ctx.textAlign = 'center'
+    ctx.letterSpacing = '2px'
     ctx.fillText('YOU', player.x, player.y - 13)
+    ctx.letterSpacing = '0px'
   }
 }
 
@@ -155,7 +161,7 @@ export function drawParticles(ctx: Ctx, particles: Particle[]) {
 
 export function drawStroke(ctx: Ctx, pts: Point[]) {
   if (pts.length < 2) return
-  ctx.strokeStyle = AMBER
+  ctx.strokeStyle = T.ink
   ctx.lineWidth = 4
   ctx.lineJoin = ctx.lineCap = 'round'
   ctx.beginPath()
@@ -179,7 +185,7 @@ export function drawBrain(ctx: Ctx, w: number, h: number, sizes: number[], genom
       for (let i = 0; i < sizes[l - 1]; i++) {
         const wgt = genome[k++]
         const signal = Math.abs(wgt * acts![l - 1][i])
-        ctx.strokeStyle = wgt > 0 ? `rgba(255,176,0,${Math.min(0.85, 0.06 + signal * 0.4)})` : `rgba(90,170,255,${Math.min(0.85, 0.06 + signal * 0.4)})`
+        ctx.strokeStyle = alpha(wgt > 0 ? T.forest : T.forestMoss, Math.min(0.85, 0.08 + signal * 0.4))
         ctx.lineWidth = Math.min(2.5, 0.4 + Math.abs(wgt) * 0.6)
         ctx.beginPath()
         ctx.moveTo(pos[l - 1][i].x, pos[l - 1][i].y)
@@ -191,11 +197,11 @@ export function drawBrain(ctx: Ctx, w: number, h: number, sizes: number[], genom
   for (let l = 0; l < sizes.length; l++) {
     for (let i = 0; i < sizes[l]; i++) {
       const a = acts![l][i], p = pos[l][i]
-      ctx.fillStyle = INFIELD
+      ctx.fillStyle = T.cardstock
       ctx.beginPath()
       ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillStyle = a >= 0 ? `rgba(255,176,0,${0.2 + Math.abs(a) * 0.8})` : `rgba(90,170,255,${0.2 + Math.abs(a) * 0.8})`
+      ctx.fillStyle = alpha(a >= 0 ? T.forest : T.forestMoss, 0.2 + Math.abs(a) * 0.8)
       ctx.beginPath()
       ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2)
       ctx.fill()
@@ -206,7 +212,7 @@ export function drawBrain(ctx: Ctx, w: number, h: number, sizes: number[], genom
 // Best and mean laps per generation.
 export function drawChart(ctx: Ctx, w: number, h: number, history: Race['history']) {
   ctx.clearRect(0, 0, w, h)
-  ctx.strokeStyle = 'rgba(255,255,255,0.08)'
+  ctx.strokeStyle = alpha(T.ink, 0.3)
   ctx.lineWidth = 1
   ctx.beginPath()
   ctx.moveTo(0, h - 0.5)
@@ -225,6 +231,6 @@ export function drawChart(ctx: Ctx, w: number, h: number, history: Race['history
     })
     ctx.stroke()
   }
-  line('mean', 'rgba(239,233,220,0.35)', 1.25)
-  line('best', AMBER, 2)
+  line('mean', T.forestMoss, 1.25)
+  line('best', T.forest, 2)
 }

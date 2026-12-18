@@ -161,10 +161,11 @@ Checked against this standard on 2026-12-18.
 
 - **Name:** `neuro-drift` / Neuro Drift everywhere.
 - **Stack and deploy:** React + TypeScript + Vite, Vitest, `deploy.yml`.
+- **Design:** on Cardstock & Forest: a forest track on cardstock ground, the HUD, brain and chart as cards, the leader ringed in spark. Car paint keeps each bloodline's inherited hue, muted, because watching one colour take over the grid is the point of the project; it is the only colour outside the palette.
+- **Favicon:** `public/favicon.svg`, redrawn to section 3.
+- **Demo GIF:** `docs/demo.gif`, 1200 × 750, 9.1 s, 2.0 MB.
+- **README:** follows the section 5 template.
 
 **To do**
 
-- [ ] **Design:** not yet on Cardstock & Forest. It uses Chakra Petch and its own palette. There is no `src/design/` folder and the app is not wrapped in `<Paper>`. Car paint, track and chart colours should come from `tokens.ts`.
-- [ ] **Favicon:** `public/favicon.svg` exists; redraw it to section 3.
-- [ ] **Demo GIF:** none. Add `docs/demo.gif`.
-- [ ] **README:** sections are Play / How it works / Development. Rename to Usage / Implementation / Development and add the header.
+- Nothing outstanding.

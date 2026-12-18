@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { RACE_LAPS } from './game/sim'
 import { World } from './view/World'
+import { Button, Paper } from './design'
 
 type Dir = 'up' | 'down' | 'left' | 'right'
 const KEYMAP: Record<string, Dir> = {
@@ -79,7 +80,7 @@ export default function App() {
   const leader = race?.leader()
 
   return (
-    <>
+    <Paper>
       <canvas
         ref={canvas}
         className={`world${drawing ? ' drawing' : ''}`}
@@ -90,38 +91,42 @@ export default function App() {
       />
 
       <header className="hud">
-        <p className="brand">Neuro Drift</p>
-        <p className="gen-label">Generation</p>
+        <h1 className="label"><span className="label__mark" />Neuro Drift</h1>
+        <p className="hud__label">Generation</p>
         <Flash count={flashes.gen} className="gen">{race?.gen ?? 1}</Flash>
         <dl className="stats">
           <div><dt>Racing</dt><dd>{race ? `${race.alive}/${race.cars.length}` : '120/120'}</dd></div>
           <div><dt>Finished</dt><dd>{race?.finished ?? 0}</dd></div>
           <div><dt>Best lap</dt><dd key={flashes.lap} className={flashes.lap ? 'flash' : ''}>{fmt(race?.bestLap ?? Infinity)}</dd></div>
           <div><dt>Leader lap</dt><dd>{leader ? `${Math.min(RACE_LAPS, leader.laps + 1)}/${RACE_LAPS}` : `${RACE_LAPS}/${RACE_LAPS}`}</dd></div>
-          {driving && <div><dt>You</dt><dd className="you">{fmt(w?.playerBest ?? Infinity)}</dd></div>}
+          {driving && <div><dt>You</dt><dd>{fmt(w?.playerBest ?? Infinity)}</dd></div>}
         </dl>
       </header>
 
       <nav className="controls" aria-label="Controls">
         <div className="seg" role="group" aria-label="Speed">
           {[1, 5, 25].map((s) => (
-            <button key={s} className={speed === s ? 'on' : ''} onClick={() => setSpeed(s)}>{s}×</button>
+            <button key={s} type="button" aria-pressed={speed === s} onClick={() => setSpeed(s)}>{s}×</button>
           ))}
         </div>
-        <button onClick={() => { setDrawing(false); w?.newTrack() }}>New track</button>
-        <button className={drawing ? 'on' : ''} onClick={() => setDrawing(!drawing)}>Draw</button>
-        <button className={driving ? 'on' : ''} onClick={() => setPlayer(!driving)}>Drive</button>
-        <button onClick={() => w?.restart()}>Restart</button>
+        <Button variant="secondary" onClick={() => { setDrawing(false); w?.newTrack() }}>New track</Button>
+        <Button variant={drawing ? 'primary' : 'secondary'} aria-pressed={drawing} onClick={() => setDrawing(!drawing)}>Draw</Button>
+        <Button variant={driving ? 'primary' : 'secondary'} aria-pressed={driving} data-drive onClick={() => setPlayer(!driving)}>Drive</Button>
+        <Button variant="secondary" onClick={() => w?.restart()}>Restart</Button>
       </nav>
 
       <aside className="panel brain-panel">
-        <p className="panel-label">Leader's brain</p>
+        <p className="label">Leader's brain</p>
         <canvas ref={brain} className="brain" />
       </aside>
       <aside className="panel chart-panel">
-        <p className="panel-label">Laps per generation</p>
+        <p className="label">Laps per generation</p>
         <canvas ref={chart} className="chart" />
+        <ul className="chart-key">
+          <li><i className="key key--best" />Best</li>
+          <li><i className="key key--mean" />Mean</li>
+        </ul>
       </aside>
-    </>
+    </Paper>
   )
 }

@@ -1,1 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0c120e"/><path d="M8 22c0-8 16-12 16-4s-10 6-10 0" fill="none" stroke="#ffb000" stroke-width="3" stroke-linecap="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Neuro Drift</title>
+  <rect width="64" height="64" rx="2" fill="#12261A"/>
+  <path d="M20 14 H40 C50 14 52 22 46 28 L40 34 C36 38 40 42 44 42 C50 42 52 50 44 50 H20 C12 50 10 44 12 38 L14 30 C16 22 10 22 10 18 C10 15 14 14 20 14 Z" fill="none" stroke="#1F3D2B" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M20 14 H40 C50 14 52 22 46 28 L40 34 C36 38 40 42 44 42 C50 42 52 50 44 50 H20 C12 50 10 44 12 38 L14 30 C16 22 10 22 10 18 C10 15 14 14 20 14 Z" fill="none" stroke="#E8DFCB" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="25" y="9.5" width="12" height="9" fill="#CDEB3B" stroke="#12261A" stroke-width="2"/>
+</svg>
