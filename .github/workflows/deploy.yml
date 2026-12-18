@@ -1,7 +1,5 @@
 name: Deploy to GitHub Pages
 
-# Publishes https://himeshahuja.github.io/neuro-drift/
-
 on:
   push:
     branches: [main]

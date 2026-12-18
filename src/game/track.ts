@@ -1,16 +1,31 @@
 // A track is a closed centre line sampled every few pixels, plus a coarse
 // on-track bitmap so collision and sensor rays are table lookups.
 
+export interface Point { x: number; y: number }
+
+export interface Track {
+  center: Point[]
+  n: number
+  width: number
+  W: number
+  H: number
+  cols: number
+  rows: number
+  mask: Uint8Array
+  cones: Point[]
+  start: { x: number; y: number; angle: number }
+}
+
 export const CELL = 4
 export const WIDTH = 46
 export const SPACING = 6
 export const CONE_R = 11
 const MARGIN = 70
 
-export function chaikin(pts, iterations) {
+export function chaikin(pts: Point[], iterations: number) {
   let out = pts
   for (let it = 0; it < iterations; it++) {
-    const next = []
+    const next: Point[] = []
     for (let i = 0; i < out.length; i++) {
       const a = out[i], b = out[(i + 1) % out.length]
       next.push({ x: a.x * 0.75 + b.x * 0.25, y: a.y * 0.75 + b.y * 0.25 })
@@ -22,7 +37,7 @@ export function chaikin(pts, iterations) {
 }
 
 // Evenly spaced points along a closed polyline.
-export function resample(pts, step) {
+export function resample(pts: Point[], step: number) {
   const out = [{ ...pts[0] }]
   let carry = 0
   for (let i = 0; i < pts.length; i++) {
@@ -41,7 +56,7 @@ export function resample(pts, step) {
   return out
 }
 
-export function pathLength(pts, closed = true) {
+export function pathLength(pts: Point[], closed = true) {
   let len = 0
   const end = closed ? pts.length : pts.length - 1
   for (let i = 0; i < end; i++) {
@@ -52,7 +67,7 @@ export function pathLength(pts, closed = true) {
 }
 
 // A star-shaped blob: a few sine harmonics bend a circle, so it never crosses itself.
-export function randomTrack(W, H, rand) {
+export function randomTrack(W: number, H: number, rand: () => number): Point[] {
   const harmonics = []
   let total = 0
   for (let k = 2; k <= 5; k++) {
@@ -62,7 +77,7 @@ export function randomTrack(W, H, rand) {
   }
   const squash = total > 0.5 ? 0.5 / total : 1
   const K = 20, cx = W / 2, cy = H / 2, rx = W / 2 - MARGIN, ry = H / 2 - MARGIN
-  const pts = []
+  const pts: Point[] = []
   for (let i = 0; i < K; i++) {
     const t = (i / K) * Math.PI * 2
     let r = 1 - (rand() * 0.08)
@@ -72,11 +87,11 @@ export function randomTrack(W, H, rand) {
   return pts
 }
 
-export function buildTrack(points, W, H, width = WIDTH) {
+export function buildTrack(points: Point[], W: number, H: number, width = WIDTH): Track {
   const center = resample(chaikin(points, 3), SPACING)
   const cols = Math.ceil(W / CELL), rows = Math.ceil(H / CELL)
   const a = center[0], b = center[2]
-  const track = {
+  const track: Track = {
     center, n: center.length, width, W, H, cols, rows,
     mask: new Uint8Array(cols * rows),
     cones: [],
@@ -86,7 +101,7 @@ export function buildTrack(points, W, H, width = WIDTH) {
   return track
 }
 
-function paint(track, x, y, r, value) {
+function paint(track: Track, x: number, y: number, r: number, value: number) {
   const { cols, rows, mask } = track
   const c0 = Math.max(0, Math.floor((x - r) / CELL)), c1 = Math.min(cols - 1, Math.floor((x + r) / CELL))
   const r0 = Math.max(0, Math.floor((y - r) / CELL)), r1 = Math.min(rows - 1, Math.floor((y + r) / CELL))
@@ -100,19 +115,19 @@ function paint(track, x, y, r, value) {
   }
 }
 
-function stamp(track) {
+function stamp(track: Track) {
   track.mask.fill(0)
   for (const p of track.center) paint(track, p.x, p.y, track.width / 2, 1)
   for (const c of track.cones) paint(track, c.x, c.y, CONE_R, 0)
 }
 
-export function onTrack(track, x, y) {
+export function onTrack(track: Track, x: number, y: number) {
   const col = Math.floor(x / CELL), row = Math.floor(y / CELL)
   if (col < 0 || row < 0 || col >= track.cols || row >= track.rows) return false
   return track.mask[row * track.cols + col] === 1
 }
 
-export function castRay(track, x, y, angle, max) {
+export function castRay(track: Track, x: number, y: number, angle: number, max: number) {
   const dx = Math.cos(angle), dy = Math.sin(angle), step = CELL * 0.8
   for (let d = step; d < max; d += step) {
     if (!onTrack(track, x + dx * d, y + dy * d)) return d
@@ -121,7 +136,7 @@ export function castRay(track, x, y, angle, max) {
 }
 
 // Closest centre sample, searched near the previous one so crossings don't confuse it.
-export function nearestIndex(track, x, y, hint = -1, window = 24) {
+export function nearestIndex(track: Track, x: number, y: number, hint = -1, window = 24) {
   const { center, n } = track
   let best = 0, bestD = Infinity
   const from = hint < 0 ? 0 : hint - window
@@ -136,7 +151,7 @@ export function nearestIndex(track, x, y, hint = -1, window = 24) {
 }
 
 // Click on the track to drop a cone, click a cone to lift it.
-export function toggleCone(track, x, y) {
+export function toggleCone(track: Track, x: number, y: number) {
   const hit = track.cones.findIndex(c => Math.hypot(c.x - x, c.y - y) < CONE_R + 6)
   if (hit >= 0) {
     track.cones.splice(hit, 1)

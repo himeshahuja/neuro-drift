@@ -1,5 +1,9 @@
-import { CONE_R } from './track.js'
-import { RAYS, RAY_LEN } from './sim.js'
+import { CONE_R, type Point, type Track } from '../game/track'
+import { RAYS, RAY_LEN, type Car, type Race } from '../game/sim'
+import type { Genome } from '../game/nn'
+
+type Ctx = CanvasRenderingContext2D
+export interface Particle { x: number; y: number; vx: number; vy: number; life: number; size: number; color: string }
 
 const INFIELD = '#0c120e'
 const ASPHALT = '#2a2d31'
@@ -7,14 +11,14 @@ const KERB_RED = '#e5432f'
 const KERB_WHITE = '#efe9dc'
 const AMBER = '#ffb000'
 
-function centrePath(ctx, track) {
+function centrePath(ctx: Ctx, track: Track) {
   ctx.beginPath()
   track.center.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
   ctx.closePath()
 }
 
 // Everything that only changes with the track: grass, kerbs, asphalt, start line, cones.
-export function drawTrack(ctx, track, seed = 1) {
+export function drawTrack(ctx: Ctx, track: Track, seed = 1) {
   ctx.fillStyle = INFIELD
   ctx.fillRect(0, 0, track.W, track.H)
   let s = seed
@@ -61,7 +65,7 @@ export function drawTrack(ctx, track, seed = 1) {
   for (const c of track.cones) drawCone(ctx, c.x, c.y)
 }
 
-function drawCone(ctx, x, y) {
+function drawCone(ctx: Ctx, x: number, y: number) {
   ctx.fillStyle = 'rgba(0,0,0,0.35)'
   ctx.beginPath()
   ctx.arc(x + 2, y + 3, CONE_R - 2, 0, Math.PI * 2)
@@ -80,7 +84,7 @@ function drawCone(ctx, x, y) {
   ctx.fill()
 }
 
-function carBody(ctx, car, fill) {
+function carBody(ctx: Ctx, car: Car, fill: string) {
   ctx.save()
   ctx.translate(car.x, car.y)
   ctx.rotate(car.angle)
@@ -93,7 +97,7 @@ function carBody(ctx, car, fill) {
   ctx.restore()
 }
 
-export function drawSkids(ctx, cars) {
+export function drawSkids(ctx: Ctx, cars: Car[]) {
   for (const car of cars) {
     if (!car.alive || car.speed < 140 || Math.abs(car.steer) < 0.6) continue
     const c = Math.cos(car.angle), s = Math.sin(car.angle)
@@ -104,7 +108,7 @@ export function drawSkids(ctx, cars) {
   }
 }
 
-export function drawCars(ctx, race, leader, player) {
+export function drawCars(ctx: Ctx, race: Race, leader: Car | null, player: Car | null) {
   for (const car of race.cars) {
     if (!car.alive && !car.finished) carBody(ctx, car, 'rgba(90,90,90,0.35)')
   }
@@ -140,7 +144,7 @@ export function drawCars(ctx, race, leader, player) {
   }
 }
 
-export function drawParticles(ctx, particles) {
+export function drawParticles(ctx: Ctx, particles: Particle[]) {
   for (const p of particles) {
     ctx.globalAlpha = Math.max(0, p.life)
     ctx.fillStyle = p.color
@@ -149,7 +153,7 @@ export function drawParticles(ctx, particles) {
   ctx.globalAlpha = 1
 }
 
-export function drawStroke(ctx, pts) {
+export function drawStroke(ctx: Ctx, pts: Point[]) {
   if (pts.length < 2) return
   ctx.strokeStyle = AMBER
   ctx.lineWidth = 4
@@ -160,7 +164,7 @@ export function drawStroke(ctx, pts) {
 }
 
 // The leader's brain: inputs on the left, steer and throttle on the right.
-export function drawBrain(ctx, w, h, sizes, genome, acts) {
+export function drawBrain(ctx: Ctx, w: number, h: number, sizes: number[], genome: Genome | null | undefined, acts: Float32Array[] | undefined) {
   ctx.clearRect(0, 0, w, h)
   if (!genome) return
   const padX = 14, padY = 12
@@ -174,7 +178,7 @@ export function drawBrain(ctx, w, h, sizes, genome, acts) {
       k++
       for (let i = 0; i < sizes[l - 1]; i++) {
         const wgt = genome[k++]
-        const signal = Math.abs(wgt * acts[l - 1][i])
+        const signal = Math.abs(wgt * acts![l - 1][i])
         ctx.strokeStyle = wgt > 0 ? `rgba(255,176,0,${Math.min(0.85, 0.06 + signal * 0.4)})` : `rgba(90,170,255,${Math.min(0.85, 0.06 + signal * 0.4)})`
         ctx.lineWidth = Math.min(2.5, 0.4 + Math.abs(wgt) * 0.6)
         ctx.beginPath()
@@ -186,7 +190,7 @@ export function drawBrain(ctx, w, h, sizes, genome, acts) {
   }
   for (let l = 0; l < sizes.length; l++) {
     for (let i = 0; i < sizes[l]; i++) {
-      const a = acts[l][i], p = pos[l][i]
+      const a = acts![l][i], p = pos[l][i]
       ctx.fillStyle = INFIELD
       ctx.beginPath()
       ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
@@ -200,7 +204,7 @@ export function drawBrain(ctx, w, h, sizes, genome, acts) {
 }
 
 // Best and mean laps per generation.
-export function drawChart(ctx, w, h, history) {
+export function drawChart(ctx: Ctx, w: number, h: number, history: Race['history']) {
   ctx.clearRect(0, 0, w, h)
   ctx.strokeStyle = 'rgba(255,255,255,0.08)'
   ctx.lineWidth = 1
@@ -210,7 +214,7 @@ export function drawChart(ctx, w, h, history) {
   ctx.stroke()
   if (history.length < 2) return
   const top = Math.max(1, ...history.map(p => p.best))
-  const line = (key, color, width) => {
+  const line = (key: 'best' | 'mean', color: string, width: number) => {
     ctx.strokeStyle = color
     ctx.lineWidth = width
     ctx.beginPath()

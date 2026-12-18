@@ -19,7 +19,7 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
-#world {
+.world {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -27,7 +27,7 @@ html, body {
   touch-action: none;
   cursor: pointer;
 }
-#world.drawing { cursor: crosshair; }
+.world.drawing { cursor: crosshair; }
 
 .hud {
   position: fixed;
@@ -71,7 +71,7 @@ html, body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-#you { color: #fff; }
+.you { color: #fff; }
 
 .flash { animation: flash 0.9s ease-out; }
 @keyframes flash {
@@ -131,8 +131,8 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
   color: var(--muted);
   margin-bottom: 6px;
 }
-#brain { display: block; width: 220px; height: 120px; }
-#chart { display: block; width: 220px; height: 84px; }
+.brain { display: block; width: 220px; height: 120px; }
+.chart { display: block; width: 220px; height: 84px; }
 
 @media (max-width: 760px) {
   .hud { top: 14px; left: 16px; }

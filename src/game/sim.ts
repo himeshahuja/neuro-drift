@@ -1,6 +1,6 @@
-import { forward, makeActs, randomGenome } from './nn.js'
-import { nextGeneration } from './ga.js'
-import { castRay, nearestIndex, onTrack } from './track.js'
+import { type Genome, forward, makeActs, randomGenome } from './nn'
+import { nextGeneration } from './ga'
+import { type Track, castRay, nearestIndex, onTrack } from './track'
 
 export const SIZES = [8, 10, 2]
 export const DT = 1 / 60
@@ -13,7 +13,21 @@ export const MAX_SPEED = 340
 // Every 2 s a car must have gained 27 samples (about 80 px/s) or it is retired.
 const ACCEL = 260, BRAKE = 420, TURN = 3.2, DRAG = 0.4, PACE_WINDOW = 2, PACE_MIN = 27
 
-export function makeCar(track, genome = null, hue = 0) {
+export interface Car {
+  x: number; y: number; angle: number; speed: number; steer: number
+  alive: boolean; finished: number; genome: Genome | null; hue: number
+  idx: number; total: number; best: number; mark: number; markAt: number
+  laps: number; lapStart: number; lastLap: number; bestLap: number
+  sensors: Float32Array
+  acts: Float32Array[]
+}
+
+export type RaceEvent =
+  | { type: 'crash'; x: number; y: number; hue: number; speed: number }
+  | { type: 'record'; time: number; hue: number }
+  | { type: 'generation'; gen: number }
+
+export function makeCar(track: Track, genome: Genome | null = null, hue = 0): Car {
   const s = track.start
   return {
     x: s.x, y: s.y, angle: s.angle, speed: 0, steer: 0,
@@ -25,14 +39,14 @@ export function makeCar(track, genome = null, hue = 0) {
   }
 }
 
-export function sense(car, track) {
+export function sense(car: Car, track: Track) {
   for (let i = 0; i < RAYS.length; i++) {
     car.sensors[i] = castRay(track, car.x, car.y, car.angle + RAYS[i], RAY_LEN) / RAY_LEN
   }
 }
 
 // One physics tick. Returns 'crash', 'lap' or null.
-export function drive(car, track, steer, throttle, clock) {
+export function drive(car: Car, track: Track, steer: number, throttle: number, clock: number): 'crash' | 'lap' | null {
   car.speed += throttle * (throttle >= 0 ? ACCEL : BRAKE) * DT
   car.speed -= car.speed * DRAG * DT
   car.speed = Math.max(0, Math.min(MAX_SPEED, car.speed))
@@ -68,7 +82,19 @@ export function drive(car, track, steer, throttle, clock) {
 }
 
 export class Race {
-  constructor(track, { rand, pop = 120 } = {}) {
+  rand: () => number
+  track: Track
+  gen = 1
+  history: { gen: number; best: number; mean: number }[] = []
+  bestLap = Infinity
+  genomes: Genome[] = []
+  hues: number[] = []
+  t = 0
+  cars: Car[] = []
+  alive = 0
+  finished = 0
+
+  constructor(track: Track, { rand, pop = 120 }: { rand: () => number; pop?: number }) {
     this.rand = rand
     this.track = track
     this.restart(pop)
@@ -84,7 +110,7 @@ export class Race {
   }
 
   // A new track keeps the current brains: watch whether they generalise.
-  setTrack(track) {
+  setTrack(track: Track) {
     this.track = track
     this.bestLap = Infinity
     this.spawn()
@@ -97,7 +123,7 @@ export class Race {
     this.finished = 0
   }
 
-  step(events = []) {
+  step(events: RaceEvent[] = []) {
     this.t += DT
     const input = new Float32Array(SIZES[0])
     for (const car of this.cars) {
@@ -105,7 +131,7 @@ export class Race {
       sense(car, this.track)
       input.set(car.sensors)
       input[RAYS.length] = car.speed / MAX_SPEED
-      const [steer, throttle] = forward(SIZES, car.genome, input, car.acts)
+      const [steer, throttle] = forward(SIZES, car.genome!, input, car.acts)
       const ev = drive(car, this.track, steer, throttle, this.t)
       if (ev === 'crash') {
         this.alive--
@@ -132,7 +158,7 @@ export class Race {
     return events
   }
 
-  tooSlow(car) {
+  tooSlow(car: Car) {
     if (this.t - car.markAt < PACE_WINDOW) return false
     if (car.best - car.mark < PACE_MIN) return true
     car.mark = car.best
@@ -140,7 +166,7 @@ export class Race {
     return false
   }
 
-  evolve(events = []) {
+  evolve(events: RaceEvent[] = []) {
     const n = this.track.n
     // Finishers also score for how quickly they took the flag.
     const fitness = this.cars.map(c => c.best + (c.finished ? (SAFETY_TIME - c.finished) * 20 : 0))
@@ -156,8 +182,8 @@ export class Race {
     events.push({ type: 'generation', gen: this.gen })
   }
 
-  leader() {
-    let lead = null
+  leader(): Car | null {
+    let lead: Car | null = null
     for (const c of this.cars) {
       if (!c.alive) continue
       if (!lead || c.total > lead.total) lead = c

@@ -1,12 +1,18 @@
-import { gauss } from './nn.js'
+import { type Genome, gauss } from './nn'
 
 // Elites survive untouched; everyone else is a tournament-picked pair, crossed
 // gene by gene, with a few genes nudged. Paint is inherited from the fitter
 // parent with a little drift, so colours show the bloodlines taking over.
-export function nextGeneration(genomes, hues, fitness, rand, { elite = 6, rate = 0.08, sigma = 0.4 } = {}) {
+export function nextGeneration(
+  genomes: Genome[],
+  hues: number[],
+  fitness: number[],
+  rand: () => number,
+  { elite = 6, rate = 0.08, sigma = 0.4 } = {},
+) {
   const n = genomes.length
   const order = [...genomes.keys()].sort((a, b) => fitness[b] - fitness[a])
-  const out = [], outHues = []
+  const out: Genome[] = [], outHues: number[] = []
   for (let e = 0; e < elite && e < n; e++) {
     out.push(genomes[order[e]].slice())
     outHues.push(hues[order[e]])
